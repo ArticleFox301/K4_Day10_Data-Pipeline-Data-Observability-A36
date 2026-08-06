@@ -13,6 +13,17 @@ from core.utils import write_json
 SUMMARY_MIN_CHARS = 80
 
 
+def _hashable(value: Any) -> Any:
+    """Convert nested containers so pandas can compare whole rows safely."""
+    if isinstance(value, list):
+        return tuple(_hashable(item) for item in value)
+    if isinstance(value, dict):
+        return tuple(sorted((str(key), _hashable(item)) for key, item in value.items()))
+    if isinstance(value, set):
+        return tuple(sorted(_hashable(item) for item in value))
+    return value
+
+
 def _check(name: str, dimension: str, value: Any, expectation: str, passed: bool) -> dict[str, Any]:
     return {
         "name": name,
@@ -24,16 +35,7 @@ def _check(name: str, dimension: str, value: Any, expectation: str, passed: bool
 
 
 def run_data_quality_checks(df: pd.DataFrame, settings: Settings, report_name: str) -> dict[str, Any]:
-    """TODO(student): tao bo data quality checks.
-
-    Pseudo-code:
-    1. Check row count.
-    2. Check `paper_id` not null va unique.
-    3. Check `title` not null.
-    4. Check do dai `summary`.
-    5. Check freshness bang `age_days`.
-    6. Ghi ket qua vao `data/quality/`.
-    """
+    """Run auditable volume, completeness, uniqueness, validity and freshness checks."""
     total_rows = int(len(df))
     paper_id = df.get("paper_id", pd.Series(index=df.index, dtype="object"))
     title = df.get("title", pd.Series(index=df.index, dtype="object"))
@@ -44,7 +46,10 @@ def run_data_quality_checks(df: pd.DataFrame, settings: Settings, report_name: s
     title_nulls = int((title.isna() | title.fillna("").astype(str).str.strip().eq("")).sum())
     normalized_ids = paper_id.fillna("").astype(str).str.strip()
     duplicate_ids = int(normalized_ids[normalized_ids.ne("")].duplicated().sum())
-    duplicate_rows = int(df.duplicated().sum())
+    # Clean data intentionally keeps authors/categories as lists. Native
+    # ``DataFrame.duplicated`` cannot hash list values, so normalize nested
+    # containers only for the row-level comparison.
+    duplicate_rows = int(df.map(_hashable).duplicated().sum())
     summary_missing = int((summary.isna() | summary.fillna("").astype(str).str.strip().eq("")).sum())
     short_summaries = int(summary.fillna("").astype(str).str.strip().str.len().between(1, SUMMARY_MIN_CHARS - 1).sum())
     invalid_age_rows = int(age_days.isna().sum())
@@ -76,19 +81,7 @@ def run_data_quality_checks(df: pd.DataFrame, settings: Settings, report_name: s
 
 
 def build_freshness_report(df: pd.DataFrame, settings: Settings, report_path) -> dict[str, Any]:
-    """TODO(student): tong hop freshness report.
-
-    Pseudo-code:
-    1. Tim latest va oldest published date.
-    2. Dem so dong stale.
-    3. Tao payload:
-       - latest_published
-       - oldest_published
-       - stale_rows
-       - total_rows
-       - is_fresh
-    4. Ghi JSON report.
-    """
+    """Summarize source timestamps and age-based freshness evidence."""
     generated_at = datetime.now(UTC)
     published = pd.to_datetime(
         df.get("published", pd.Series(index=df.index, dtype="object")), errors="coerce", utc=True

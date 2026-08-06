@@ -26,14 +26,7 @@ def generate_phase1_report(
     quality: dict[str, Any],
     freshness: dict[str, Any],
 ) -> None:
-    """TODO(student): viet markdown report cho baseline phase.
-
-    Pseudo-code:
-    1. Gom source summary.
-    2. In metrics retrieval/evaluation.
-    3. In data quality va freshness.
-    4. Ghi markdown vao report_path.
-    """
+    """Generate the baseline Markdown report from persisted pipeline evidence."""
     lines = [
         "# Baseline data quality and RAG report", "",
         "> This report is generated from pipeline artifacts; N/A means evidence was not provided.", "",
@@ -64,7 +57,7 @@ def generate_corruption_report(
     corrupted_freshness: dict[str, Any],
     repaired_freshness: dict[str, Any],
 ) -> None:
-    """TODO(student): viet markdown report so sanh baseline/corrupted/repaired."""
+    """Generate an evidence-based baseline/corrupted/repaired comparison."""
     states = {"Baseline": baseline_metrics, "Corrupted": corrupted_metrics, "Repaired": repaired_metrics}
     lines = ["# Evidence report: data corruption impact on RAG", "",
              "> Valid comparison requires the same evaluation set, retrieval top-k, embedding model and LLM settings in all three states.", "",

@@ -1,0 +1,80 @@
+{
+  "report_name": "repaired",
+  "generated_at_utc": "2026-08-06T09:13:00.617156+00:00",
+  "dataset_rows": 24,
+  "passed": true,
+  "checks_passed": 10,
+  "checks_total": 10,
+  "checks": [
+    {
+      "name": "row_count",
+      "dimension": "volume",
+      "value": 24,
+      "expectation": "> 0",
+      "passed": true
+    },
+    {
+      "name": "paper_id_null_count",
+      "dimension": "completeness",
+      "value": 0,
+      "expectation": "= 0",
+      "passed": true
+    },
+    {
+      "name": "paper_id_unique",
+      "dimension": "uniqueness",
+      "value": true,
+      "expectation": "= true",
+      "passed": true
+    },
+    {
+      "name": "title_null_count",
+      "dimension": "completeness",
+      "value": 0,
+      "expectation": "= 0",
+      "passed": true
+    },
+    {
+      "name": "summary_null_count",
+      "dimension": "completeness",
+      "value": 0,
+      "expectation": "= 0",
+      "passed": true
+    },
+    {
+      "name": "duplicate_paper_id_count",
+      "dimension": "uniqueness",
+      "value": 0,
+      "expectation": "= 0",
+      "passed": true
+    },
+    {
+      "name": "duplicate_row_count",
+      "dimension": "uniqueness",
+      "value": 0,
+      "expectation": "= 0",
+      "passed": true
+    },
+    {
+      "name": "short_nonempty_summary_count",
+      "dimension": "validity",
+      "value": 0,
+      "expectation": "= 0 (non-empty summary >= 80 chars)",
+      "passed": true
+    },
+    {
+      "name": "invalid_age_days_count",
+      "dimension": "validity",
+      "value": 0,
+      "expectation": "= 0",
+      "passed": true
+    },
+    {
+      "name": "stale_row_count",
+      "dimension": "freshness",
+      "value": 0,
+      "expectation": "= 0 (age_days <= 180)",
+      "passed": true
+    }
+  ]
+}
