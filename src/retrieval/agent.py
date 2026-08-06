@@ -56,4 +56,24 @@ def run_agent_question(agent: Any, question: str) -> str:
     if not messages:
         return ""
     final_message = messages[-1]
-    return getattr(final_message, "content", str(final_message))
+    return _flatten_content(getattr(final_message, "content", str(final_message)))
+
+
+def _flatten_content(content: Any) -> str:
+    """Convert a provider content payload into a plain text string.
+
+    Recent chat providers may return content as a list of blocks such as
+    ``[{'type': 'text', 'text': '...'}]``; join their text parts so demo
+    artifacts stay readable and JSON-friendly.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("type") == "text":
+                parts.append(str(block.get("text", "")))
+        return " ".join(part for part in parts if part).strip()
+    return str(content)

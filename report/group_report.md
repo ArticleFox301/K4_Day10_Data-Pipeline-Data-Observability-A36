@@ -22,7 +22,7 @@
 
 Nhóm đã hoàn thành toàn bộ vòng đời dữ liệu theo lab. Pipeline lấy 24 paper từ Crossref REST API (query "agentic retrieval augmented generation large language model", filter publication trong 180 ngày và có abstract), lưu raw response trước khi parse, clean thành 24 records với 24 `paper_id` unique (DOI lowercase), tạo `text_for_embedding` và `age_days`. Baseline đã chạy end-to-end: index `papers-baseline` (MiniLM all-MiniLM-L6-v2, ChromaDB cosine, top-k 4), test set 72 câu hỏi (summary, authors, date) từ chính cleaned data, evaluator sinh `baseline_metrics.json` và answers. Baseline đạt retrieval_hit_rate=1.0, mean_token_f1=1.0, judge_accuracy=1.0, mean_judge_score=5. Data quality baseline pass 10/10 checks, freshness FRESH (age_days 5–175, ngưỡng 180).
 
-Corruption flow tạo dữ liệu lỗi có chủ đích (drop 3 record mới nhất, blank summary 3, inject noise 3, truncate title 3, lùi ngày 730 ngày 3, duplicate 2) và đo được tác động: retrieval_hit_rate giảm 0.875, mean_token_f1 0.7674, judge_accuracy 0.7639; quality chỉ pass 5/10, có 3 dòng stale. Repair bằng cách chạy lại cleaning từ raw snapshot đã khôi phục gần như hoàn toàn: metrics quay về 1.0/1.0/1.0, quality 10/10, freshness FRESH. Corruption ảnh hưởng rõ nhất là drop_latest_records và blank_summary (gây retrieval miss và answer rỗng). Blocker quan trọng nhất còn lại: agent demo và Ragas cần LLM nhưng Gemini free-tier đã hết quota daily (429) nên chưa chạy; toàn bộ mã và artifact khác đã hoàn tất, 24 automated tests pass.
+Corruption flow tạo dữ liệu lỗi có chủ đích (drop 3 record mới nhất, blank summary 3, inject noise 3, truncate title 3, lùi ngày 730 ngày 3, duplicate 2) và đo được tác động: retrieval_hit_rate giảm 0.875, mean_token_f1 0.7674, judge_accuracy 0.7639; quality chỉ pass 5/10, có 3 dòng stale. Repair bằng cách chạy lại cleaning từ raw snapshot đã khôi phục gần như hoàn toàn: metrics quay về 1.0/1.0/1.0, quality 10/10, freshness FRESH. Corruption ảnh hưởng rõ nhất là drop_latest_records và blank_summary (gây retrieval miss và answer rỗng). Agent demo đã chạy thành công với `gemini-3.1-flash-lite`, ghi 3 câu trả lời có nguồn vào `data/results/agent_demo_answers.json`. Ragas chưa bật (cần `RUN_RAGAS=1`). Toàn bộ mã và artifact đã hoàn tất, 24 automated tests pass.
 
 ## 3. Kiến trúc và luồng dữ liệu
 
@@ -61,7 +61,7 @@ Crossref API
 | Biến/cấu hình             | Giá trị sử dụng |
 | ---------------------------- | ------------------- |
 | `LLM_PROVIDER`             | `gemini` |
-| `LLM_MODEL`                | `gemini-2.5-flash` |
+| `LLM_MODEL`                | `gemini-3.1-flash-lite` (agent demo); baseline judge chạy bằng `gemini-2.5-flash` |
 | Embedding model              | `sentence-transformers/all-MiniLM-L6-v2` |
 | Số lượng Crossref records | 24 raw, 24 clean |
 | Retrieval `top_k`           | 4 |
@@ -109,7 +109,7 @@ uv run python script/run_agent_demo.py
 | ----------------- | ----------------------------------------------- | ----------------------------- | ------------------------------------ |
 | Baseline pipeline | Hoàn thành end-to-end | 2026-08-06 | `data/raw/`, `data/clean/`, `data/eval/`, `data/results/baseline_metrics.json` |
 | Corruption flow   | Hoàn thành end-to-end | 2026-08-06 | `data/results/corruption_log.json`, corrupted/repaired metrics + answers, `data/reports/corruption_report.md` |
-| Agent demo        | Chưa chạy được (Gemini quota 429) | Chưa áp dụng | `script/run_agent_demo.py` đã sẵn sàng |
+| Agent demo        | Hoàn thành | 2026-08-06 | `data/results/agent_demo_answers.json` (3 câu trả lời agent, model `gemini-3.1-flash-lite`) |
 
 ## 5. Ingestion, cleaning và data contract
 
@@ -156,7 +156,7 @@ Document ID là DOI sau khi trim/lowercase và được giữ nguyên từ raw q
 | Embedding model                          | `sentence-transformers/all-MiniLM-L6-v2` |
 | Vector store/collection                  | ChromaDB, `papers-baseline` / `papers-corrupted` / `papers-repaired` |
 | Retrieval `top_k`                       | 4 |
-| LLM provider/model                       | Gemini / `gemini-2.5-flash` |
+| LLM provider/model                       | Gemini / `gemini-2.5-flash` (baseline judge); agent demo `gemini-3.1-flash-lite` |
 | Test set dùng chung cho ba trạng thái | `data/eval/test_set.json`; sha256 `6198fd1bf39c…` ghi trong manifest |
 
 Test set được giữ nguyên khi đánh giá baseline, corrupted và repaired để mọi thay đổi metric phản ánh thay đổi dữ liệu/index thay vì thay đổi độ khó hoặc ground truth của câu hỏi. `ground_truth_doc_ids` lấy thẳng từ `paper_id` clean, không tự bịa ID.
@@ -183,7 +183,7 @@ Test set được giữ nguyên khi đánh giá baseline, corrupted và repaired
 | `mean_token_f1`      |          1.0 | Câu trả lời trích xuất từ metadata khớp hoàn toàn ground truth |
 | `judge_accuracy`     |          1.0 | LLM judge đánh giá đúng 72/72 |
 | `mean_judge_score`   |            5 | Điểm trung bình của judge |
-| Ragas, nếu có        |        N/A | Skipped: cần LLM, đang bị quota; bật bằng `RUN_RAGAS=1` |
+| Ragas, nếu có        |        N/A | Chưa bật; cần `RUN_RAGAS=1` để chạy |
 
 ## 8. Data quality và freshness
 
@@ -259,8 +259,8 @@ Kết luận có quan hệ nhân quả được hỗ trợ bởi artifacts:
 
 | Giới hạn hiện tại | Ảnh hưởng   | Hướng cải thiện có thể kiểm chứng |
 | --------------------- | -------------- | ----------------------------------------- |
-| Agent demo chưa chạy được do Gemini free-tier hết quota daily (429) | Chưa có `data/results/agent_demo_answers.json` và demo agent trực tiếp | Chạy `script/run_agent_demo.py` khi key/plan hợp lệ; smoke retrieval/lookup đã verify không cần LLM |
-| Ragas bị skip | Chưa có context_precision/recall, faithfulness, answer_relevancy | Bật `RUN_RAGAS=1` khi có quota LLM |
+| Agent demo dùng LLM (`gemini-3.1-flash-lite`) nên kết quả không deterministic giữa các lần chạy | `agent_demo_answers.json` phản ánh output tại thời điểm chạy | Chạy lại `script/run_agent_demo.py` khi cần output mới; retrieval/lookup đã deterministic |
+| Ragas chưa bật | Chưa có context_precision/recall, faithfulness, answer_relevancy | Bật `RUN_RAGAS=1` và chạy lại evaluate |
 | Crossref không trả `subject` trong snapshot hiện tại | Không có câu hỏi loại categories; ground truth chỉ 3 loại | Dùng query/filter khác hoặc thử lại ở mốc khác để có records có subject |
 
 ## 13. Checklist trước khi nộp

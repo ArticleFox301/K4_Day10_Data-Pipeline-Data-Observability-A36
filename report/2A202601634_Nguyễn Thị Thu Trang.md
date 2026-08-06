@@ -104,7 +104,7 @@ python script/run_corruption_flow.py
 | `judge_accuracy` | 1.0 | 0.7639 | 1.0 |
 | `mean_judge_score` | 5 | 4.0556 | 5 |
 
-Hai phase chạy end-to-end; baseline không bị ghi đè; corrupted/repaired dùng path riêng. Blocker còn lại: agent demo (`script/run_agent_demo.py`) cần LLM đang bị quota.
+Hai phase chạy end-to-end; baseline không bị ghi đè; corrupted/repaired dùng path riêng. Agent demo (`script/run_agent_demo.py`) đã chạy tạo `data/results/agent_demo_answers.json`.
 
 ## 9. Điều học được và hướng cải thiện
 
