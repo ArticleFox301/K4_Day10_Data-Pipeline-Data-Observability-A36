@@ -8,6 +8,7 @@ from core.utils import ensure_parent, first_sentence, write_json
 
 
 MIN_DOCS = 5
+MAX_TEST_SAMPLES = 24
 
 _TITLE_QUESTION = "{verb} the paper '{title}'{suffix}"
 
@@ -61,7 +62,8 @@ def build_test_set(df: pd.DataFrame, output_path) -> list[dict[str, Any]]:
     ``retrieval.qa`` (``who authored``/``list the authors``,
     ``when was``/``publication date``, ``what categories`` and a default
     summary request) so the expected answer is verifiable from paper content.
-    A ``summary`` question is generated for every record; ``authors``,
+    Questions are generated in stable dataframe order and capped at 24 to
+    keep three-state LLM evaluation affordable and reproducible. ``authors``,
     ``date`` and ``categories`` questions are only generated when the cleaned
     record actually carries that field.
     """
@@ -97,6 +99,8 @@ def build_test_set(df: pd.DataFrame, output_path) -> list[dict[str, Any]]:
 
     if not samples:
         raise ValueError("No evaluation samples could be generated from the supplied dataframe.")
+
+    samples = samples[:MAX_TEST_SAMPLES]
 
     if output_path is not None:
         ensure_parent(output_path)

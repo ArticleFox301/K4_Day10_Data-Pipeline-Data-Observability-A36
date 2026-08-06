@@ -3,12 +3,12 @@
   "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
   "persist_path": "data\\chroma",
   "collection_name": "papers-baseline",
-  "run_at_utc": "2026-08-06T09:41:09.403168+00:00",
+  "run_at_utc": "2026-08-06T10:25:24.815063+00:00",
   "top_k": 4,
   "llm_provider": "gemini",
-  "llm_model": "gemini-2.5-flash",
+  "llm_model": "gemini-3.5-flash-lite",
   "document_count": 24,
-  "test_set_sha256": "6198fd1bf39c763e7d23237e9c4f9e702d6525026fc359da60f26c3b92bf0bc6",
+  "test_set_sha256": "cf30e3878427f5047fac7993473307fea261acf03a8678b8dd3b6b297241812b",
   "documents": [
     {
       "record_id": "10.2118/234689-pa::0",

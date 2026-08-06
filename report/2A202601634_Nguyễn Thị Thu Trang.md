@@ -8,7 +8,7 @@
 | MSSV | 2A202601634 |
 | Khóa/Lớp | K4 |
 | Tên nhóm | A36 |
-| Vai trò chính | Pipeline integrator & release (orchestration, integration, demo) |
+| Vai trò chính | Corruption & integration owner (corruption, orchestration, release, demo) |
 | Branch | `role-1-phase2`, `role-2-phase2` |
 | Repository | K4_Day10_Data-Pipeline-Data-Observability-A36 |
 | Ngày hoàn thành phần việc | 2026-08-06 |
@@ -19,11 +19,12 @@
 
 | Module/deliverable | File/hàm phụ trách | Input | Output bàn giao | Trạng thái |
 |---|---|---|---|---|
+| Corruption có kiểm soát | `src/ingestion/corruption.py`: `corrupt_clean_dataframe` | Baseline clean dataframe | Corrupted clean artifacts + `corruption_log.json` | Hoàn thành |
 | Baseline orchestration | `src/pipelines/phase1.py`: `main`, `_load_or_fetch_records`, `_prepare_test_set` | Raw records/clean/`Settings` | Baseline artifacts + report | Hoàn thành |
 | Corruption flow | `src/pipelines/corruption_flow.py`: `main`, `_require_artifacts`, `_save_dataframe` | Baseline artifacts + raw snapshot | corrupted/repaired metrics, comparison report | Hoàn thành |
 | Entrypoints | `script/run_phase1.py`, `script/run_corruption_flow.py` | - | Lệnh chạy hai phase | Hoàn thành |
 | Settings/paths | `src/core/config.py` (đọc và giữ contract paths) | `.env` | `Settings`/`Paths` | Hoàn thành |
-| Integration tests | `tests/test_phase1.py`, `tests/test_corruption.py` | - | 9 tests pass | Hoàn thành |
+| Integration tests | `tests/test_phase1.py`, `tests/test_corruption.py` | - | 3 tests trực tiếp pass | Hoàn thành |
 
 ### Việc hỗ trợ ngoài phạm vi chính
 
@@ -71,7 +72,7 @@ python script/run_phase1.py
 python script/run_corruption_flow.py
 ```
 
-- Kết quả thực tế: 24 tests pass; baseline metrics 1.0/1.0/1.0/5; corrupted 0.875/0.7674/0.7639/4.0556; repaired quay về 1.0/1.0/1.0/5; report khớp artifact.
+- Kết quả thực tế: 29 tests pass; baseline metrics 1.0/1.0/1.0/5; corrupted 0.6250/0.5104/0.5000/3.0833; repaired quay về 1.0/1.0/1.0/5; report khớp artifact.
 
 ## 5. Một quyết định kỹ thuật quan trọng
 
@@ -99,10 +100,10 @@ python script/run_corruption_flow.py
 
 | Metric | Baseline | Corrupted | Repaired |
 |---|---|---|---:|
-| `retrieval_hit_rate` | 1.0 | 0.875 | 1.0 |
-| `mean_token_f1` | 1.0 | 0.7674 | 1.0 |
-| `judge_accuracy` | 1.0 | 0.7639 | 1.0 |
-| `mean_judge_score` | 5 | 4.0556 | 5 |
+| `retrieval_hit_rate` | 1.0 | 0.6250 | 1.0 |
+| `mean_token_f1` | 1.0 | 0.5104 | 1.0 |
+| `judge_accuracy` | 1.0 | 0.5000 | 1.0 |
+| `mean_judge_score` | 5 | 3.0833 | 5 |
 
 Hai phase chạy end-to-end; baseline không bị ghi đè; corrupted/repaired dùng path riêng. Agent demo (`script/run_agent_demo.py`) đã chạy tạo `data/results/agent_demo_answers.json`.
 

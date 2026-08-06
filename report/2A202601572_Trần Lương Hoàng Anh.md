@@ -8,7 +8,7 @@
 | MSSV | 2A202601572 |
 | Khóa/Lớp | K4 |
 | Tên nhóm | A36 |
-| Vai trò chính | Data foundation & recovery (ingestion, cleaning, corruption, repair) |
+| Vai trò chính | Source owner (Crossref ingestion, raw lineage); hỗ trợ cleaning và repair |
 | Branch | `feature/data-foundation-ingestion-cleaning`, `role-1`, `role-1-phase2` |
 | Repository | K4_Day10_Data-Pipeline-Data-Observability-A36 |
 | Ngày hoàn thành phần việc | 2026-08-06 |
@@ -20,10 +20,10 @@
 | Module/deliverable | File/hàm phụ trách | Input | Output bàn giao | Trạng thái |
 |---|---|---|---|---|
 | Crossref ingestion | `src/ingestion/crossref.py`: `parse_crossref_payload`, `fetch_source_records`, `load_raw_records` | Crossref `/works`, query/filter từ `Settings` | `data/raw/crossref_response.json`, `data/raw/crossref_records.json` (24 records) | Hoàn thành |
-| Cleaning và data modeling | `src/ingestion/cleaning.py`: `build_clean_dataframe` | `list[PaperRecord]`, `run_date` | `data/clean/papers_clean.{csv,json}` + cleaning stats | Hoàn thành |
-| Corruption có chủ đích | `src/ingestion/corruption.py`: `corrupt_clean_dataframe` | Cleaned dataframe | `data/clean/papers_clean_corrupted.{csv,json}`, `data/results/corruption_log.json` | Hoàn thành |
-| Repair contract | `src/pipelines/corruption_flow.py` (phần nạp raw + chạy lại cleaning) | Raw snapshot | `data/clean/papers_clean_repaired.{csv,json}` | Hoàn thành |
-| Tests ingestion/cleaning | `tests/test_crossref.py`, `tests/test_cleaning.py`, `tests/test_corruption.py` | — | 9 tests pass | Hoàn thành |
+| Hỗ trợ cleaning và data contract | `src/ingestion/cleaning.py`: `build_clean_dataframe` | `list[PaperRecord]`, `run_date` | Clean schema, cleaning stats và raw-to-clean lineage | Hoàn thành |
+| Hỗ trợ corruption có chủ đích | `src/ingestion/corruption.py`: `corrupt_clean_dataframe` | Cleaned dataframe | Corruption scenarios và log có thể truy ngược về raw | Hoàn thành |
+| Xác minh repair contract | `src/pipelines/corruption_flow.py` (phần nạp raw + chạy lại cleaning) | Raw snapshot | Xác minh `papers_clean_repaired.{csv,json}` được dựng lại từ raw | Hoàn thành |
+| Tests ingestion/cleaning | `tests/test_crossref.py`, `tests/test_cleaning.py`, `tests/test_corruption.py` | — | 8 tests trực tiếp phụ trách pass | Hoàn thành |
 
 ### Việc hỗ trợ ngoài phạm vi chính
 
@@ -75,7 +75,7 @@ Corruption tạo 6 loại lỗi deterministic: drop 3 record published mới nh�
 python -m pytest tests -q
 ```
 
-- Kết quả thực tế: raw 24, clean 24, unique ID 24, missing required 0, invalid date 0, duplicate 0; corruption 24 → 23 rows; repaired 24 rows; toàn bộ 24 tests của repo pass.
+- Kết quả thực tế: raw 24, clean 24, unique ID 24, missing required 0, invalid date 0, duplicate 0; corruption 24 → 23 rows; repaired 24 rows; toàn bộ 29 tests của repo pass.
 
 ## 5. Một quyết định kỹ thuật quan trọng
 
@@ -104,7 +104,7 @@ python -m pytest tests -q
 ## 8. Phân tích kết quả hiện có
 
 | Metric/signal | Kết quả hiện tại | Nhận xét |
-|---|---|---:|---|
+|---|---:|---|
 | Raw records | 24 | Response + parsed records đã lưu |
 | Clean records | 24 | Không mất record ở snapshot hiện tại |
 | Unique paper IDs | 24/24 | Pass uniqueness |
@@ -113,6 +113,17 @@ python -m pytest tests -q
 | Duplicates removed | 0 | Snapshot không có DOI trùng |
 | `age_days` | 5–175 | Đã tính từ published và run date UTC |
 | Corrupted rows | 23 | 6 loại corruption có log |
+
+Để đo tác động của phần corruption/repair, nhóm giữ nguyên một test set 24 câu (8 summary, 8 authors, 8 date), cùng top-k=4 và dùng `gemini-3.5-flash-lite` làm LLM judge. Cả 72 lượt chấm của ba trạng thái đều gọi Gemini thành công, không dùng heuristic fallback.
+
+| Evaluation metric | Baseline | Corrupted | Repaired |
+|---|---:|---:|---:|
+| `retrieval_hit_rate` | 1.0000 | 0.6250 | 1.0000 |
+| `mean_token_f1` | 1.0000 | 0.5104 | 1.0000 |
+| `judge_accuracy` | 1.0000 | 0.5000 | 1.0000 |
+| `mean_judge_score` | 5.0000 | 3.0833 | 5.0000 |
+
+Corruption khiến 9/24 câu không còn lấy đúng document trong top-k và chỉ 12/24 câu được judge xác nhận đúng. Repair dựng lại clean data từ raw snapshot nên phục hồi đủ document, nội dung và toàn bộ metric về baseline. Ragas được bỏ qua có chủ đích vì đây là lượt chạy nhanh/tiết kiệm; các metric bắt buộc và LLM judge vẫn được thực thi đầy đủ.
 
 ## 9. Điều học được và hướng cải thiện
 

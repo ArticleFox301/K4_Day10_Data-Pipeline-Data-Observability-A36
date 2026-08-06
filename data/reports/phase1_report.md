@@ -12,10 +12,10 @@
 - `raw_records`: C:\Users\anh21\Downloads\K4_Day10_Data-Pipeline-Data-Observability-A36\data\raw\crossref_records.json
 - `raw_record_count`: 24
 - `clean_record_count`: 24
-- `evaluation_sample_count`: 72
+- `evaluation_sample_count`: 24
 - `embedding_model`: sentence-transformers/all-MiniLM-L6-v2
 - `collection_name`: papers-baseline
-- `run_at_utc`: 2026-08-06T09:08:13.810540+00:00
+- `run_at_utc`: 2026-08-06T10:25:18.742766+00:00
 - `raw_count`: 24
 - `clean_count`: 24
 - `filtered_missing_required`: 0
@@ -49,7 +49,7 @@
 ## Freshness evidence
 
 - Source timestamp: `published`
-- Generated at (UTC): `2026-08-06T09:08:17.389297+00:00`
+- Generated at (UTC): `2026-08-06T10:26:53.344734+00:00`
 - Latest source timestamp: `2026-08-01T00:00:00+00:00`
 - Oldest source timestamp: `2026-02-12T00:00:00+00:00`
 - Threshold: `180` days

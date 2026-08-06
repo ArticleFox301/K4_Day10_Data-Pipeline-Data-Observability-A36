@@ -1,155 +1,164 @@
-# Báo cáo vai trò cá nhân — Day 10: Data Pipeline & Data Observability
+# Member Role Report — Day 10: Data Pipeline & Data Observability
+
+> Mỗi thành viên trong nhóm tự hoàn thành mẫu này để báo cáo đúng vai trò, phần việc và mức hiểu của mình. Không sao chép nguyên báo cáo chung hoặc báo cáo của thành viên khác. Thay nội dung trong dấu `[ ]` và xóa các dòng hướng dẫn không cần thiết trước khi nộp.
 
 ## 1. Thông tin cá nhân
 
-| Thông tin | Nội dung |
-|---|---|
-| Họ và tên | Trần Lương Hoàng Anh |
-| MSSV | 2A202601572 |
-| Khóa/Lớp | K4 |
-| Tên nhóm | A36 |
-| Vai trò chính | Thành viên 1 — Data ingestion & cleaning owner |
-| Branch | `feature/data-foundation-ingestion-cleaning` |
-| Repository | K4_Day10_Data-Pipeline-Data-Observability-A36 |
-| Ngày hoàn thành phần việc | 2026-08-06 |
+| Thông tin         | Nội dung                  |
+| ------------------ | -------------------------- |
+| Họ và tên       | [Họ và tên]             |
+| MSSV               | [MSSV]                     |
+| Khóa/Lớp         | [K3 hoặc K4]              |
+| Tên nhóm         | [Tên hoặc mã nhóm]     |
+| Vai trò chính    | [Vai trò]                 |
+| Repository         | [Đường dẫn repository] |
+| Ngày hoàn thành | [YYYY-MM-DD]               |
 
 ## 2. Vai trò và phạm vi công việc
 
 ### Phần việc sở hữu
 
-| Module/deliverable | File/hàm phụ trách | Input | Output bàn giao | Trạng thái |
-|---|---|---|---|---|
-| Crossref ingestion | `src/ingestion/crossref.py`: `parse_crossref_payload`, `fetch_source_records`, `load_raw_records` | Crossref `/works`, query/filter từ `Settings` | Raw response và 24 `PaperRecord` | Hoàn thành |
-| Cleaning và data modeling | `src/ingestion/cleaning.py`: `build_clean_dataframe` | `list[PaperRecord]`, `run_date` | Clean CSV/JSON, helper fields và cleaning stats | Hoàn thành |
-| Contract và handoff | `WALKTHROUGH_DATA_FOUNDATION.md` | Schema raw/clean và paths trong `Settings` | Sơ đồ handoff, cleaning rules, validation CP1 | Hoàn thành |
+| Module/deliverable | File/hàm phụ trách | Input nhận vào | Output bàn giao  | Trạng thái                                 |
+| ------------------ | --------------------- | ---------------- | ----------------- | -------------------------------------------- |
+| [Phần việc]      | [File/hàm]           | [Input]          | [Output/artifact] | [Hoàn thành/Một phần/Chưa hoàn thành] |
+| [Phần việc]      | [File/hàm]           | [Input]          | [Output/artifact] | [Hoàn thành/Một phần/Chưa hoàn thành] |
+
+Chỉ nhận ownership cho phần bạn trực tiếp thực hiện. Liên hệ rõ phần việc của bạn với đầu vào, đầu ra và các thành viên phụ thuộc vào phần đó.
 
 ### Việc hỗ trợ ngoài phạm vi chính
 
-| Hoạt động | Thành viên/module được hỗ trợ | Kết quả |
-|---|---|---|
-| Chuẩn hóa clean contract | Evaluation, retrieval và pipeline owners | Chốt schema đầu vào cho test set/index, stable `paper_id`, `text_for_embedding` và artifact paths |
-| Chuẩn bị repair contract | Corruption/integration owner | Repair phải nạp lại raw snapshot và chạy cleaning, không sửa tay corrupted data |
+| Hoạt động                         | Thành viên/module được hỗ trợ | Kết quả                    |
+| ------------------------------------ | ------------------------------------ | ---------------------------- |
+| [Debug/tích hợp/tài liệu] | [Tên hoặc module] | [Kết quả và bằng chứng] |
 
 ## 3. Kết quả theo vai trò
 
-| Nhiệm vụ | File/hàm/artifact | Kết quả bàn giao | Cách xác minh |
-|---|---|---|---|
-| Fetch, retry, parse và lưu raw | `src/ingestion/crossref.py`, `data/raw/` | Raw API response 124,548 bytes và 24 records | `python -m pytest tests/test_crossref.py -q` |
-| Normalize, validate, dedupe và tạo embedding text | `src/ingestion/cleaning.py`, `data/clean/` | 24 clean records, 24 unique IDs, không có row bị loại | `python -m pytest tests -q` và validation CP1 |
-| Mô tả lineage/data contract | `WALKTHROUGH_DATA_FOUNDATION.md` | Mapping Crossref → PaperRecord → clean schema → index metadata | Đối chiếu walkthrough với artifacts |
+| Nhiệm vụ đã thực hiện | File/hàm/artifact liên quan | Kết quả bàn giao       | Cách xác minh         |
+| --------------------------- | ----------------------------- | ------------------------- | ----------------------- |
+| [Mô tả cụ thể] | [Đường dẫn file] | [Artifact/metrics/report] | [Lệnh/artifact] |
+| [Mô tả cụ thể] | [Đường dẫn file] | [Artifact/metrics/report] | [Lệnh/artifact] |
 
-Output cụ thể gồm:
+Nêu một output cụ thể mà phần việc của bạn tạo ra hoặc giúp xác minh:
 
-- `data/raw/crossref_response.json`
-- `data/raw/crossref_records.json`
-- `data/clean/papers_clean.csv`
-- `data/clean/papers_clean.json`
-- 6 automated tests cho ingestion và cleaning, tất cả đều pass.
+[Mô tả artifact, metric, report hoặc kết quả tích hợp.]
 
 ## 4. Giải thích phần kỹ thuật đã thực hiện
 
 ### Vấn đề cần giải quyết
 
-Pipeline cần lấy metadata paper từ Crossref theo cách có thể truy vết, chuyển payload không đồng nhất thành schema ổn định và làm sạch dữ liệu trước khi tạo embedding. Nếu DOI, ngày hoặc text không ổn định thì lookup, ground-truth document IDs, freshness và so sánh baseline/corrupted/repaired sẽ không đáng tin cậy.
+[Phần của bạn giải quyết vấn đề gì trong pipeline?]
 
 ### Cách triển khai
 
-Crossref client dùng query, filter và `max_results` từ `Settings`. HTTP retry tối đa 4 lần với exponential backoff, tôn trọng `Retry-After` và xử lý `429`, `500`, `502`, `503`, `504`. Raw response được ghi ngay sau khi nhận JSON và trước parse để giữ nguồn gốc khi parse lỗi.
-
-Parser dùng DOI lowercase làm stable `paper_id`, bỏ HTML/JATS khỏi title/abstract, chuẩn hóa whitespace, ghép tên tác giả, loại subject trùng và chuẩn hóa nhiều dạng date-parts/date-time của Crossref. Record thiếu DOI hoặc title bị loại; DOI trùng chỉ giữ một record.
-
-Cleaning chuẩn hóa text/list, yêu cầu `paper_id`, title, summary và published hợp lệ. Date được parse UTC; updated lỗi sẽ fallback published. Duplicate ID ưu tiên summary dài hơn, sau đó updated mới hơn. Dữ liệu được sắp theo published giảm dần và paper ID để kết quả tái lập được. `df.attrs["cleaning_stats"]` lưu raw count, clean count và số row bị filter/dedupe.
+[Mô tả thuật toán, quy tắc dữ liệu, orchestration hoặc quyết định chính. Không chỉ chép lại tên hàm.]
 
 ### Input, output và contract
 
-| Thành phần | Mô tả |
-|---|---|
-| Input ingestion | Crossref `/works`; query/filter/rows từ `Settings` |
-| Output ingestion | `list[PaperRecord]` và hai JSON trong `data/raw/` |
-| Input cleaning | `list[PaperRecord]`, thời điểm chạy UTC |
-| Output cleaning | DataFrame và `papers_clean.csv/json` |
-| Module phụ thuộc | `core.config.Settings`, `core.utils`, requests, pandas |
-| Module sử dụng output | `retrieval.index`, `evaluation.testset`, `pipelines.phase1`, observability |
-| Điều kiện lỗi | Network/rate limit, JSON sai shape, raw record thiếu field, date không parse được, missing required text, duplicate DOI |
-
-`text_for_embedding` có dạng ổn định:
-
-```text
-Title: {title}
-Summary: {summary}
-Authors: {authors_joined}
-Categories: {categories_joined}
-```
-
-`age_days = max(0, run_date_UTC - published_UTC)` theo số ngày lịch.
+| Thành phần                   | Mô tả                                     |
+| ------------------------------ | ------------------------------------------- |
+| Input                          | [Schema, artifact hoặc tham số]           |
+| Output                         | [Schema, artifact hoặc giá trị trả về] |
+| Module phụ thuộc             | [Module/file liên quan]                    |
+| Module sử dụng output        | [Module/file liên quan]                    |
+| Điều kiện lỗi cần xử lý | [Trường hợp thực tế]                   |
 
 ### Cách xác minh
 
-```powershell
-python -m pytest tests -q
-python -m compileall -q src
+```bash
+[Ghi lệnh thực tế đã chạy]
 ```
 
-- Kết quả mong đợi: parser/loader/cleaner pass; clean IDs unique; required text không rỗng; `age_days >= 0`.
-- Kết quả thực tế: `6 passed`; raw 24, clean 24, unique ID 24; missing required 0; invalid date 0; duplicate 0; `age_days` từ 5 đến 175.
-- Artifact/log: `data/raw/`, `data/clean/`, `WALKTHROUGH_DATA_FOUNDATION.md`.
+- **Kết quả mong đợi:** [Mô tả.]
+- **Kết quả thực tế:** [Mô tả.]
+- **Artifact/log:** [Đường dẫn; không chứa secret.]
 
 ## 5. Một quyết định kỹ thuật quan trọng
 
-- **Bối cảnh:** Cần document ID ổn định xuyên suốt raw, clean, index và evaluation.
-- **Các phương án đã cân nhắc:** dùng số thứ tự dòng; hash title; dùng URL; dùng DOI chuẩn hóa.
-- **Phương án đã chọn:** DOI sau khi trim và chuyển lowercase.
-- **Lý do:** DOI là định danh do nguồn cung cấp, không phụ thuộc thứ tự fetch và ít thay đổi hơn title/URL. Lowercase tránh duplicate chỉ khác cách viết hoa.
-- **Bằng chứng:** 24 raw records tạo 24 clean IDs unique; sample ID có thể truy ngược từ clean về raw.
+- **Bối cảnh:** [Vấn đề hoặc lựa chọn cần quyết định.]
+- **Các phương án đã cân nhắc:** [Ít nhất hai phương án.]
+- **Phương án đã chọn:** [Lựa chọn.]
+- **Lý do:** [Trade-off về correctness, data quality, reproducibility, cost hoặc độ phức tạp.]
+- **Bằng chứng quyết định phù hợp:** [Metric, artifact hoặc kết quả thử nghiệm.]
 
 ## 6. Một lỗi hoặc blocker đã xử lý
 
-- **Triệu chứng:** phiên bản ingestion ban đầu parse payload trước rồi mới lưu raw response, trái contract “lưu raw trước parse”.
-- **Nguyên nhân gốc:** thứ tự gọi `parse_crossref_payload` và `write_json` chưa đúng lineage requirement.
-- **Cách xử lý:** chuyển thao tác ghi `crossref_response.json` lên ngay sau khi nhận JSON và trước parser.
-- **Cách xác minh:** fetch tạo đủ raw response/raw records; 3 ingestion tests pass và toàn bộ ingestion/cleaning có 6 tests pass.
-- **Điều học được:** raw artifact phải tồn tại độc lập với thành công của bước transform để có thể audit và replay.
+- **Triệu chứng/lỗi nguyên văn:** [Che toàn bộ secret trước khi ghi.]
+- **Lệnh hoặc bước tái hiện:** [Lệnh/bước.]
+- **Nguyên nhân gốc:** [Root cause, không chỉ mô tả triệu chứng.]
+- **Cách xử lý:** [Thay đổi cụ thể.]
+- **Cách xác minh sau khi sửa:** [Lệnh và kết quả.]
+- **Điều học được:** [Bài học kỹ thuật.]
 
-Ngoài ra, sandbox ban đầu chặn kết nối Crossref; sau khi được cấp quyền network, fetch thành công 24 records. `.venv` hiện chưa cài dependencies; việc kiểm thử dùng Python 3.12 hệ thống có đủ package.
+Nếu chưa xử lý xong:
+
+- **Phạm vi bị ảnh hưởng:** [Module/artifact.]
+- **Những gì đã loại trừ:** [Các giả thuyết đã kiểm tra.]
+- **Bước tiếp theo:** [Hành động có thể kiểm chứng.]
 
 ## 7. Hiểu biết về luồng end-to-end
 
-1. Crossref trả payload, pipeline lưu raw response, parse thành `PaperRecord`, cleaning thành clean dataframe, sau đó `LocalEmbeddingIndex` dùng `text_for_embedding` để tạo MiniLM embeddings và Chroma collection.
-2. Evaluation set lấy câu hỏi và ground truth từ cleaned data; `ground_truth_doc_ids` chính là stable `paper_id`. Retrieval hit khi kết quả chứa ID đúng, còn answer metrics so câu trả lời với ground truth.
-3. Quality checks đo completeness, validity và uniqueness của dataset; freshness tập trung vào published/`age_days` và mức độ mới so với threshold.
-4. Phải giữ cùng test set cho ba trạng thái để metric thay đổi phản ánh corruption/repair, không phải do câu hỏi thay đổi.
-5. Repair thành công khi dữ liệu được tái tạo từ raw/source đáng tin, quality/freshness phục hồi và metrics repaired tiến gần hoặc trở lại baseline trên cùng test set.
+Giải thích ngắn gọn bằng lời của bạn:
 
-## 8. Phân tích kết quả hiện có
+1. Dữ liệu đi từ Crossref đến vector index như thế nào?
+2. Evaluation set và ground-truth document IDs dùng để đo retrieval/answer quality ra sao?
+3. Quality checks khác freshness monitoring ở điểm nào trong bài lab?
+4. Vì sao phải dùng cùng test set cho baseline, corrupted và repaired?
+5. Repair được xem là thành công dựa trên artifact và metric nào?
 
-| Metric/signal | Kết quả hiện tại | Nhận xét |
-|---|---:|---|
-| Raw records | 24 | Đã lưu response và parsed records |
-| Clean records | 24 | Không mất record ở snapshot hiện tại |
-| Unique paper IDs | 24/24 | Pass uniqueness CP1 |
-| Missing required | 0 | Pass completeness ở clean input |
-| Invalid published | 0 | Pass date validity |
-| Duplicates removed | 0 | Snapshot hiện tại không có DOI trùng |
-| `age_days` | 5–175 | Đã tính từ published và run date UTC |
+**Câu trả lời:**
 
-Các metrics retrieval/answer, quality report, freshness report, corrupted và repaired chưa được tạo vì thuộc phần tích hợp/evaluation/observability và Phase 2. Tôi không kết luận tác động corruption khi chưa có artifact đo lường.
+[Viết câu trả lời tại đây.]
+
+## 8. Phân tích kết quả
+
+### Metrics chính
+
+| Metric/signal          | Baseline | Corrupted | Repaired | Nhận xét của cá nhân |
+| ---------------------- | -------: | --------: | -------: | ------------------------- |
+| `retrieval_hit_rate` |      [ ] |       [ ] |      [ ] | [Nhận xét]              |
+| `mean_token_f1`      |      [ ] |       [ ] |      [ ] | [Nhận xét]              |
+| `judge_accuracy`     |      [ ] |       [ ] |      [ ] | [Nhận xét]              |
+| `mean_judge_score`   |      [ ] |       [ ] |      [ ] | [Nhận xét]              |
+| Quality checks         |      [ ] |       [ ] |      [ ] | [Nhận xét]              |
+| Freshness status       |      [ ] |       [ ] |      [ ] | [Nhận xét]              |
+
+### Kết luận từ số liệu
+
+Hoàn thành hai chuỗi nguyên nhân–bằng chứng sau:
+
+1. [Data corruption] → [quality/freshness signal thay đổi] → [agent metric thay đổi].
+2. [Repair action] → [quality/freshness signal phục hồi] → [agent metric phục hồi hoặc chưa phục hồi].
+
+Corruption nào ảnh hưởng rõ nhất và vì sao?
+
+[Phân tích dựa trên số liệu.]
+
+Kết quả nào khác với kỳ vọng ban đầu?
+
+[Nêu kết quả, giả thuyết và cách đã kiểm tra.]
 
 ## 9. Điều học được và hướng cải thiện
 
-1. Lưu raw trước transform giúp pipeline có lineage và có thể replay khi parser thay đổi hoặc lỗi.
-2. Stable ID, deterministic dedupe và cleaning counts là data contract cần thiết cho observability.
-3. Chất lượng `text_for_embedding` và tính ổn định của `paper_id` ảnh hưởng trực tiếp đến retrieval và độ hợp lệ của evaluation.
+### Ba điều quan trọng nhất
 
-Nếu có thêm thời gian, tôi sẽ thêm một cleaning audit artifact riêng cho từng record bị loại/dedupe, kèm reason code, rồi kiểm tra tự động rằng document count trong Chroma khớp clean count.
+1. [Điều học được về data pipeline.]
+2. [Điều học được về data quality/observability.]
+3. [Điều học được về ảnh hưởng của data đến RAG agent.]
+
+### Nếu có thêm thời gian
+
+[Nêu một cải thiện cụ thể, lý do và cách đo cải thiện đó.]
 
 ## 10. Cam kết của thành viên
 
-- [x] Nội dung báo cáo phản ánh đúng phần việc và mức hiểu của tôi.
-- [x] Tôi có thể giải thích luồng end-to-end, không chỉ module mình phụ trách.
-- [x] Mọi kết luận về kết quả đều có artifact hoặc metric để đối chiếu.
-- [x] Tôi không ghi “đã chạy thành công” cho phần chưa được kiểm chứng.
-- [x] Báo cáo không chứa `.env`, API key, token hoặc secret.
-- [x] Báo cáo này không phải bản sao nguyên văn của báo cáo nhóm hoặc báo cáo thành viên khác.
+Đánh dấu sau khi tự kiểm tra:
 
-**Họ và tên:** Trần Lương Hoàng Anh
-**Ngày xác nhận:** 2026-08-06
+- [ ] Nội dung báo cáo phản ánh đúng phần việc và mức hiểu của tôi.
+- [ ] Tôi có thể giải thích luồng end-to-end, không chỉ module mình phụ trách.
+- [ ] Mọi kết luận về kết quả đều có artifact hoặc metric để đối chiếu.
+- [ ] Tôi không ghi “đã chạy thành công” cho phần chưa được kiểm chứng.
+- [ ] Báo cáo không chứa `.env`, API key, token hoặc secret.
+- [ ] Báo cáo này không phải bản sao nguyên văn của báo cáo nhóm hoặc báo cáo thành viên khác.
+
+**Họ và tên:** [Họ và tên]
+**Ngày xác nhận:** [YYYY-MM-DD]

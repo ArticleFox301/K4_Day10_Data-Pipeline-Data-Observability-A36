@@ -24,7 +24,7 @@
 | Phase 1 report | `src/observability/reporting.py`: `generate_phase1_report` | source summary, metrics, quality, freshness | `data/reports/phase1_report.md` | Hoàn thành |
 | Corruption comparison report | `src/observability/reporting.py`: `generate_corruption_report` | metrics/quality/freshness ba trạng thái | `data/reports/corruption_report.md` | Hoàn thành |
 | Evidence contract | `report/quality_freshness_evidence.md` | Định nghĩa artifact và signals bắt buộc | Danh sách artifact + tiêu chí | Hoàn thành |
-| Tests | `tests/test_quality.py`, `tests/test_reporting.py` | - | 8 tests pass | Hoàn thành |
+| Tests | `tests/test_quality.py`, `tests/test_reporting.py` | - | 3 tests trực tiếp pass | Hoàn thành |
 
 ### Việc hỗ trợ ngoài phạm vi chính
 

@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 import pytest
 
 from core.utils import first_sentence
-from evaluation.testset import MIN_DOCS, build_test_set
+from evaluation.testset import MAX_TEST_SAMPLES, MIN_DOCS, build_test_set
 from ingestion.cleaning import build_clean_dataframe
 from ingestion.crossref import PaperRecord
 
@@ -96,6 +96,17 @@ def test_build_test_set_uses_real_clean_paper_ids():
 
     referenced = {doc_id for sample in samples for doc_id in sample["ground_truth_doc_ids"]}
     assert referenced == {f"10.1/{i}" for i in range(1, MIN_DOCS)} | {"10.1/example"}
+
+
+def test_build_test_set_caps_large_corpus_at_24_balanced_samples():
+    samples = _test_set(_records(count=10))
+
+    assert len(samples) == MAX_TEST_SAMPLES
+    counts = {
+        question_type: sum(sample["question_type"] == question_type for sample in samples)
+        for question_type in {sample["question_type"] for sample in samples}
+    }
+    assert counts == {"summary": 6, "authors": 6, "date": 6, "categories": 6}
 
 
 def test_build_test_set_rejects_too_few_documents():
