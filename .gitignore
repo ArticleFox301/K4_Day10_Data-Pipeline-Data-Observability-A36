@@ -6,3 +6,5 @@ src/*.egg-info/
 lab/
 **/__pycache__/
 data/chroma/
+.pytest-tmp/
+.pytest_cache/
