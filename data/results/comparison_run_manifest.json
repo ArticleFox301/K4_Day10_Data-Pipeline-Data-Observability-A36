@@ -1,0 +1,43 @@
+{
+  "run_at_utc": "2026-08-06T09:32:09.934988+00:00",
+  "test_set_path": "data/eval/test_set.json",
+  "test_set_sha256": "6198fd1bf39c763e7d23237e9c4f9e702d6525026fc359da60f26c3b92bf0bc6",
+  "top_k": 4,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "llm_provider": "gemini",
+  "llm_model": "gemini-3.5-flash",
+  "states": {
+    "baseline": {
+      "dataset_sha256": "5ed2ea3ad642eacce1f84cb77c50bc4f994e4659fc0643fabb5a6576e8985ed8",
+      "collection": "papers-baseline"
+    },
+    "corrupted": {
+      "dataset_sha256": "75244db62cf25db8c8b33c5d0eb95dd4a6d4f46bd44d2acf7835d9fa69f48be0",
+      "collection": "papers-corrupted"
+    },
+    "repaired": {
+      "dataset_sha256": "5ed2ea3ad642eacce1f84cb77c50bc4f994e4659fc0643fabb5a6576e8985ed8",
+      "collection": "papers-repaired"
+    }
+  },
+  "evaluators": {
+    "baseline": {
+      "mode": "heuristic_fallback",
+      "fallback_samples": 72,
+      "llm_samples": 0,
+      "total_samples": 72
+    },
+    "corrupted": {
+      "mode": "heuristic_fallback",
+      "fallback_samples": 72,
+      "llm_samples": 0,
+      "total_samples": 72
+    },
+    "repaired": {
+      "mode": "heuristic_fallback",
+      "fallback_samples": 72,
+      "llm_samples": 0,
+      "total_samples": 72
+    }
+  }
+}

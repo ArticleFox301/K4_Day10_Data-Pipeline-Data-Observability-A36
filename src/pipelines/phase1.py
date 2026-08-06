@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.config import load_settings
-from core.utils import read_json, write_csv, write_json
+from core.utils import project_relative, read_json, sha256_file, write_csv, write_json
 from evaluation.metrics import evaluate_pipeline
 from evaluation.testset import build_test_set
 from ingestion.cleaning import build_clean_dataframe
@@ -88,8 +88,8 @@ def main() -> None:
         "source_mode": source_mode,
         "query": settings.source_query,
         "filter": settings.source_filter,
-        "raw_api_response": str(settings.paths.raw_api_response),
-        "raw_records": str(settings.paths.raw_records_json),
+        "raw_api_response": project_relative(settings.paths.raw_api_response, settings.paths.project_dir),
+        "raw_records": project_relative(settings.paths.raw_records_json, settings.paths.project_dir),
         "raw_record_count": len(records),
         "clean_record_count": len(clean_df),
         "evaluation_sample_count": len(test_set),
@@ -98,6 +98,23 @@ def main() -> None:
         "run_at_utc": run_date.isoformat(),
         **cleaning_stats,
     }
+    manifest = {
+        "state": "baseline",
+        "run_at_utc": run_date.isoformat(),
+        "dataset_path": project_relative(settings.paths.clean_json, settings.paths.project_dir),
+        "dataset_sha256": sha256_file(settings.paths.clean_json),
+        "test_set_path": project_relative(settings.paths.eval_testset, settings.paths.project_dir),
+        "test_set_sha256": sha256_file(settings.paths.eval_testset),
+        "top_k": settings.top_k,
+        "embedding_model": settings.embedding_model,
+        "collection_name": index.collection_name,
+        "llm_provider": settings.llm_provider,
+        "llm_model": settings.model_name,
+        "evaluator": evaluation.summary.get("evaluator", {}),
+    }
+    write_json(settings.paths.baseline_manifest, manifest)
+    source_summary["run_manifest"] = project_relative(settings.paths.baseline_manifest, settings.paths.project_dir)
+    source_summary["test_set_sha256"] = manifest["test_set_sha256"]
     generate_phase1_report(
         report_path=settings.paths.baseline_report,
         source_summary=source_summary,

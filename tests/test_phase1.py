@@ -19,6 +19,8 @@ def test_phase1_orchestrates_baseline_from_existing_snapshot(monkeypatch):
         quality_dir=Path("quality"),
         freshness_report=Path("freshness.json"),
         baseline_report=Path("report.md"),
+        baseline_manifest=Path("baseline-manifest.json"),
+        project_dir=Path("."),
     )
     settings = SimpleNamespace(
         refresh_source=False,
@@ -28,6 +30,9 @@ def test_phase1_orchestrates_baseline_from_existing_snapshot(monkeypatch):
         source_query="query",
         source_filter="filter",
         embedding_model="model",
+        top_k=4,
+        llm_provider="test",
+        model_name="test-model",
     )
     records = [object()]
     clean_df = pd.DataFrame([{"paper_id": "10.1/example"}])
@@ -47,7 +52,12 @@ def test_phase1_orchestrates_baseline_from_existing_snapshot(monkeypatch):
         lambda source, run_date: calls.append("clean") or clean_df,
     )
     monkeypatch.setattr(phase1, "write_csv", lambda df, path: calls.append("write_csv"))
-    monkeypatch.setattr(phase1, "write_json", lambda path, data: calls.append("write_clean_json"))
+    monkeypatch.setattr(
+        phase1,
+        "write_json",
+        lambda path, data: calls.append("write_manifest" if path == paths.baseline_manifest else "write_clean_json"),
+    )
+    monkeypatch.setattr(phase1, "sha256_file", lambda path: f"hash-{path.name}")
     monkeypatch.setattr(
         phase1.LocalEmbeddingIndex,
         "build",
@@ -87,5 +97,6 @@ def test_phase1_orchestrates_baseline_from_existing_snapshot(monkeypatch):
         "evaluate",
         "quality",
         "freshness",
+        "write_manifest",
         "report",
     ]

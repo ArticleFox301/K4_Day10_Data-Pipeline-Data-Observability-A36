@@ -1,0 +1,19 @@
+{
+  "state": "baseline",
+  "run_at_utc": "2026-08-06T09:31:43.115571+00:00",
+  "dataset_path": "data/clean/papers_clean.json",
+  "dataset_sha256": "5ed2ea3ad642eacce1f84cb77c50bc4f994e4659fc0643fabb5a6576e8985ed8",
+  "test_set_path": "data/eval/test_set.json",
+  "test_set_sha256": "6198fd1bf39c763e7d23237e9c4f9e702d6525026fc359da60f26c3b92bf0bc6",
+  "top_k": 4,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "collection_name": "papers-baseline",
+  "llm_provider": "gemini",
+  "llm_model": "gemini-3.5-flash",
+  "evaluator": {
+    "mode": "heuristic_fallback",
+    "fallback_samples": 72,
+    "llm_samples": 0,
+    "total_samples": 72
+  }
+}

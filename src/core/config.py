@@ -38,6 +38,8 @@ class Paths:
     repaired_metrics: Path
     repaired_answers: Path
     comparison_report: Path
+    baseline_manifest: Path
+    comparison_manifest: Path
 
 
 @dataclass(frozen=True)
@@ -106,6 +108,8 @@ def load_settings(project_dir: Path | None = None) -> Settings:
         repaired_metrics=data_dir / "results" / "repaired_metrics.json",
         repaired_answers=data_dir / "results" / "repaired_answers.json",
         comparison_report=data_dir / "reports" / "corruption_report.md",
+        baseline_manifest=data_dir / "results" / "baseline_run_manifest.json",
+        comparison_manifest=data_dir / "results" / "comparison_run_manifest.json",
     )
 
     return Settings(

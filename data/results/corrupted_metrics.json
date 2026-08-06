@@ -4,6 +4,12 @@
   "mean_token_f1": 0.7673700832615561,
   "judge_accuracy": 0.7638888888888888,
   "mean_judge_score": 4.055555555555555,
+  "evaluator": {
+    "mode": "heuristic_fallback",
+    "fallback_samples": 72,
+    "llm_samples": 0,
+    "total_samples": 72
+  },
   "ragas": {
     "skipped": "Set RUN_RAGAS=1 to enable the slower Ragas pass."
   }

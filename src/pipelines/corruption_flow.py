@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pandas as pd
 
 from core.config import load_settings
-from core.utils import read_json, write_csv, write_json
+from core.utils import project_relative, read_json, sha256_file, write_csv, write_json
 from evaluation.metrics import evaluate_pipeline
 from ingestion.cleaning import build_clean_dataframe
 from ingestion.corruption import corrupt_clean_dataframe
@@ -102,6 +102,27 @@ def main() -> None:
         report_path=settings.paths.quality_dir / "repaired_freshness_report.json",
     )
 
+    comparison_manifest = {
+        "run_at_utc": datetime.now(UTC).isoformat(),
+        "test_set_path": project_relative(settings.paths.eval_testset, settings.paths.project_dir),
+        "test_set_sha256": sha256_file(settings.paths.eval_testset),
+        "top_k": settings.top_k,
+        "embedding_model": settings.embedding_model,
+        "llm_provider": settings.llm_provider,
+        "llm_model": settings.model_name,
+        "states": {
+            "baseline": {"dataset_sha256": sha256_file(settings.paths.clean_json), "collection": settings.baseline_collection_name},
+            "corrupted": {"dataset_sha256": sha256_file(settings.paths.corrupted_clean_json), "collection": settings.corrupted_collection_name},
+            "repaired": {"dataset_sha256": sha256_file(settings.paths.repaired_clean_json), "collection": settings.repaired_collection_name},
+        },
+        "evaluators": {
+            "baseline": baseline_metrics.get("evaluator", {}),
+            "corrupted": corrupted_evaluation.summary.get("evaluator", {}),
+            "repaired": repaired_evaluation.summary.get("evaluator", {}),
+        },
+    }
+    write_json(settings.paths.comparison_manifest, comparison_manifest)
+
     generate_corruption_report(
         report_path=settings.paths.comparison_report,
         baseline_metrics=baseline_metrics,
@@ -111,6 +132,11 @@ def main() -> None:
         repaired_quality=repaired_quality,
         corrupted_freshness=corrupted_freshness,
         repaired_freshness=repaired_freshness,
+        baseline_answers=read_json(settings.paths.baseline_answers),
+        corrupted_answers=corrupted_evaluation.answers,
+        repaired_answers=repaired_evaluation.answers,
+        corruption_log=read_json(settings.paths.corruption_log),
+        experiment_manifest=comparison_manifest,
     )
     print(
         "Phase 2 complete: "

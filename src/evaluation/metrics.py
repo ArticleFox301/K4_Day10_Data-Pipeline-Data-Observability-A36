@@ -137,6 +137,15 @@ def evaluate_pipeline(
         "judge_accuracy": mean(1.0 if item["judge"]["correct"] else 0.0 for item in answers),
         "mean_judge_score": mean(item["judge"]["score"] for item in answers),
     }
+    fallback_count = sum(
+        "Fallback heuristic judge" in item["judge"].get("reasoning", "") for item in answers
+    )
+    summary["evaluator"] = {
+        "mode": "heuristic_fallback" if fallback_count == len(answers) else "llm" if fallback_count == 0 else "mixed",
+        "fallback_samples": fallback_count,
+        "llm_samples": len(answers) - fallback_count,
+        "total_samples": len(answers),
+    }
     summary["ragas"] = _run_ragas(settings, answers)
 
     bundle = EvaluationBundle(summary=summary, answers=answers)

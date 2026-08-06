@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-08-06T09:12:54.707917+00:00",
+  "generated_at_utc": "2026-08-06T09:32:05.917365+00:00",
   "strategy": "deterministic fixed-order corruption; no random seed required",
   "baseline_rows": 24,
   "corrupted_rows": 23,
