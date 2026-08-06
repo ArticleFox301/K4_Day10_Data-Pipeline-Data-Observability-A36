@@ -1,0 +1,22 @@
+{
+  "generated_at_utc": "2026-08-06T08:33:34.686242+00:00",
+  "source_timestamp_column": "published",
+  "freshness_input_columns": [
+    "published",
+    "age_days"
+  ],
+  "source_timestamp_semantics": "published is the Crossref publication date; age_days is supplied by the cleaned dataset and drives the stale check",
+  "freshness_threshold_days": 180,
+  "latest_source_timestamp": "2026-08-01T00:00:00+00:00",
+  "oldest_source_timestamp": "2026-02-12T00:00:00+00:00",
+  "latest_published": "2026-08-01T00:00:00+00:00",
+  "oldest_published": "2026-02-12T00:00:00+00:00",
+  "latest_age_days": 5.0,
+  "oldest_age_days": 175.0,
+  "stale_rows": 0,
+  "invalid_timestamp_rows": 0,
+  "invalid_age_days_rows": 0,
+  "total_rows": 24,
+  "stale_ratio": 0.0,
+  "is_fresh": true
+}
