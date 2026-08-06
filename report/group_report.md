@@ -1,43 +1,34 @@
 # Group Report — Day 10: Data Pipeline & Data Observability
 
-> Dùng mẫu này cho báo cáo chung của nhóm 3–5 thành viên. Thay toàn bộ nội dung trong dấu `[ ]` bằng thông tin và kết quả thực tế. Xóa các dòng hướng dẫn không còn cần thiết trước khi nộp.
-
 ## 1. Thông tin bài nộp
 
-| Thông tin         | Nội dung                  |
-| ------------------ | -------------------------- |
-| Khóa/Lớp         | K4              |
-| Tên nhóm         | A36     |
-| Repository         | K4_Day10_Data-Pipeline-Data-Observability-A36 |
-| Ngày cập nhật | 2026-08-06               |
+| Thông tin   | Nội dung |
+| ------------ | --------- |
+| Khóa/Lớp   | K4 |
+| Tên nhóm   | A36 |
+| Repository   | K4_Day10_Data-Pipeline-Data-Observability-A36 |
+| Ngày cập nhật | 2026-08-06 |
 
 ### Thành viên và phân công
 
 | STT | Họ và tên | MSSV | Vai trò chính | Module/deliverable sở hữu |
 | --: | --- | --- | --- | --- |
-| 1 | Trần Lương Hoàng Anh | 2A202601572 | Data ingestion & cleaning owner | `crossref.py`, `cleaning.py`, raw/clean artifacts và data contract |
-| 2 | [Họ tên] | [MSSV] | [Vai trò] | [File, hàm hoặc artifact] |
-| 3 | [Họ tên] | [MSSV] | [Vai trò] | [File, hàm hoặc artifact] |
+| 1 | Trần Lương Hoàng Anh | 2A202601572 | Source owner | `src/ingestion/crossref.py`, `data/raw/`; hỗ trợ cleaning/corruption bằng raw lineage |
+| 2 | Trần Thế Ninh | 2A202602001 | Data model & evaluation-set owner | `src/ingestion/cleaning.py`, `src/evaluation/testset.py`, `metrics.py`, `data/clean/`, `data/eval/`; hỗ trợ RAG/agent |
+| 3 | Nguyễn Trung Đức | 2A202601750 | Observability & reporting | `src/observability/quality.py`, `reporting.py`, `data/quality/`, `data/reports/` |
+| 4 | Nguyễn Thị Thu Trang | 2A202601634 | Corruption & integration owner | `src/ingestion/corruption.py`, `src/pipelines/phase1.py`, `corruption_flow.py`, các entrypoint và tests tích hợp |
+
+Phân công owner chính trên tuân theo cấu hình “Nhóm 4 thành viên — khuyến nghị” trong `report/README.md`. Các phần RAG/agent và hỗ trợ chéo vẫn được ghi nhận theo đóng góp thực tế nhưng không thay đổi owner chính của bốn khối bắt buộc.
 
 ## 2. Tóm tắt kết quả
 
-Viết từ 150–250 từ, trả lời ngắn gọn:
+Nhóm đã hoàn thành toàn bộ vòng đời dữ liệu theo lab. Pipeline lấy 24 paper từ Crossref REST API (query "agentic retrieval augmented generation large language model", filter publication trong 180 ngày và có abstract), lưu raw response trước khi parse, clean thành 24 records với 24 `paper_id` unique (DOI lowercase), tạo `text_for_embedding` và `age_days`. Baseline đã chạy end-to-end: index `papers-baseline` (MiniLM all-MiniLM-L6-v2, ChromaDB cosine, top-k 4), test set cố định 24 câu hỏi (8 summary, 8 authors, 8 date) từ chính cleaned data, evaluator sinh `baseline_metrics.json` và answers. Baseline đạt retrieval_hit_rate=1.0, mean_token_f1=1.0, judge_accuracy=1.0, mean_judge_score=5. Data quality baseline pass 10/10 checks, freshness FRESH (age_days 5–175, ngưỡng 180).
 
-- Nhóm đã hoàn thành những phần nào?
-- Baseline pipeline đã tạo ra các artifact nào?
-- Corruption nào ảnh hưởng rõ nhất đến data quality hoặc agent?
-- Repair đã phục hồi được chỉ số nào?
-- Blocker hoặc giới hạn quan trọng nhất còn lại là gì?
-
-**Tóm tắt của nhóm:**
-
-Tại mốc hiện tại, thành viên 1 đã hoàn thành khối ingestion và cleaning của baseline. Pipeline lấy 24 paper từ Crossref REST API, lưu nguyên raw response trước khi parse và lưu 24 records theo schema `PaperRecord`. DOI được chuẩn hóa lowercase để làm stable `paper_id`. Bước cleaning chuẩn hóa title, summary, authors, categories và timestamp; kiểm tra field bắt buộc; dedupe theo DOI; tính `age_days`; đồng thời tạo `text_for_embedding` cho vector index. Snapshot hiện tại tạo 24 clean records với 24 ID unique, không có record thiếu field bắt buộc, ngày không hợp lệ hoặc duplicate. Sáu automated tests của ingestion/cleaning đều pass. Raw và clean artifacts đã sẵn sàng để bàn giao cho thành viên phụ trách evaluation/observability và integration. Baseline end-to-end, embedding index, evaluation metrics, quality/freshness report và Phase 2 chưa được chạy nên báo cáo chưa đưa ra kết luận về tác động corruption hoặc mức phục hồi. Blocker hiện tại là các module còn lại vẫn cần được hoàn thiện và provider credential chưa được cấu hình để chạy phần LLM.
+Corruption flow tạo dữ liệu lỗi có chủ đích (drop 3 record mới nhất, blank summary 3, inject noise 3, truncate title 3, lùi ngày 730 ngày 3, duplicate 2) và đo được tác động: retrieval_hit_rate giảm còn 0.625, mean_token_f1 còn 0.5104, judge_accuracy còn 0.5; quality chỉ pass 5/10, có 3 dòng stale. Repair bằng cách chạy lại cleaning từ raw snapshot đã khôi phục hoàn toàn: metrics quay về 1.0/1.0/1.0, quality 10/10, freshness FRESH. Lượt đánh giá dùng `gemini-3.5-flash-lite`; cả 72 lượt chấm ở ba trạng thái đều thành công, không dùng heuristic fallback. Agent demo trước đó đã chạy thành công với `gemini-3.1-flash-lite`, ghi 3 câu trả lời có nguồn vào `data/results/agent_demo_answers.json`. Ragas chưa bật (cần `RUN_RAGAS=1`). Toàn bộ mã và artifact đã hoàn tất, 31 automated tests pass.
 
 ## 3. Kiến trúc và luồng dữ liệu
 
 ### Luồng end-to-end
-
-Điều chỉnh sơ đồ dưới đây nếu cách triển khai thực tế của nhóm khác starter:
 
 ```text
 Crossref API
@@ -57,12 +48,13 @@ Crossref API
 | Khối             | Input          | Xử lý chính             | Output/artifact          | Owner          |
 | ----------------- | -------------- | -------------------------- | ------------------------ | -------------- |
 | Ingestion         | Crossref `/works` | Fetch có retry/backoff, lưu raw trước parse, map thành `PaperRecord` | `data/raw/crossref_response.json`, `data/raw/crossref_records.json` | Trần Lương Hoàng Anh |
-| Cleaning          | `list[PaperRecord]` | Normalize text/list/date, validate required fields, dedupe DOI, tạo helper fields | `data/clean/papers_clean.csv`, `data/clean/papers_clean.json` | Trần Lương Hoàng Anh |
-| Embedding/index   | [Input]        | [Model/index config]       | [Đường dẫn artifact] | [Thành viên] |
-| Evaluation        | [Input]        | [Test set và metrics]     | [Đường dẫn artifact] | [Thành viên] |
-| Observability     | [Input]        | [Quality/freshness checks] | [Đường dẫn artifact] | [Thành viên] |
-| Corruption/repair | [Input]        | [Corruption và repair]    | [Đường dẫn artifact] | [Thành viên] |
-| Orchestration     | [Input]        | [Thứ tự chạy]           | [Reports/metrics]        | [Thành viên] |
+| Cleaning          | `list[PaperRecord]` | Normalize text/list/date, validate required, dedupe DOI, helper fields | `data/clean/papers_clean.{csv,json}` | Trần Thế Ninh; Hoàng Anh hỗ trợ contract/lineage |
+| Embedding/index   | clean dataframe | MiniLM + Chroma collection, manifest portable + run metadata | `data/embeddings/*.json`, `data/chroma/` | Trần Thế Ninh |
+| Evaluation        | index + clean data | Test set từ `paper_id`, answers + metrics | `data/eval/test_set.json`, `data/results/*_metrics.json`, `*_answers.json` | Trần Thế Ninh |
+| Observability     | clean dataset | Quality checks + freshness | `data/quality/*.json` | Nguyễn Trung Đức |
+| Reporting         | metrics/quality/freshness | Phase1 + comparison report | `data/reports/*.md` | Nguyễn Trung Đức |
+| Corruption/repair | baseline clean + raw snapshot | 6 loại lỗi có log; repair từ raw | `data/results/corruption_log.json`, `data/clean/papers_clean_corrupted.*`, `papers_clean_repaired.*` | Nguyễn Thị Thu Trang; Hoàng Anh xác minh repair từ raw |
+| Orchestration     | settings + các module | `phase1.py`, `corruption_flow.py`, scripts | `data/results/`, `data/reports/` | Nguyễn Thị Thu Trang |
 
 ## 4. Cách tái hiện kết quả
 
@@ -70,19 +62,18 @@ Crossref API
 
 | Biến/cấu hình             | Giá trị sử dụng |
 | ---------------------------- | ------------------- |
-| `LLM_PROVIDER`             | `gemini` (credential chưa cấu hình) |
-| `LLM_MODEL`                | `gemini-2.5-flash` |
+| `LLM_PROVIDER`             | `gemini` |
+| `LLM_MODEL`                | `gemini-3.5-flash-lite` (evaluation judge); `gemini-3.1-flash-lite` (agent demo artifact trước đó) |
 | Embedding model              | `sentence-transformers/all-MiniLM-L6-v2` |
-| Số lượng Crossref records | 24 |
+| Số lượng Crossref records | 24 raw, 24 clean |
 | Retrieval `top_k`           | 4 |
 | Freshness threshold          | 180 ngày |
-| Random seed, nếu có        | Không áp dụng cho ingestion/cleaning |
+| Collection names             | `papers-baseline`, `papers-corrupted`, `papers-repaired` |
+| Random seed, nếu có        | Không cần: corruption deterministic theo thứ tự cố định |
 
-Không dán nội dung API key hoặc file `.env` vào báo cáo.
+Không dán nội dung API key hoặc file `.env` vào báo cáo. `.env` và `data/chroma/` nằm trong `.gitignore`.
 
 ### Lệnh cài đặt
-
-Chỉ giữ lại cách nhóm đã dùng.
 
 ```bash
 uv sync
@@ -102,30 +93,25 @@ Baseline:
 uv run python script/run_phase1.py
 ```
 
-Hoặc với môi trường `pip` đã kích hoạt:
-
-```bash
-python script/run_phase1.py
-```
-
-Corruption flow:
+Corruption flow (chạy sau khi baseline đủ artifact):
 
 ```bash
 uv run python script/run_corruption_flow.py
 ```
 
-Hoặc với môi trường `pip` đã kích hoạt:
+Agent demo (cần LLM key hợp lệ):
 
 ```bash
-python script/run_corruption_flow.py
+uv run python script/run_agent_demo.py
 ```
 
 ### Kết quả tái hiện
 
 | Lệnh             | Trạng thái                                    | Thời điểm chạy gần nhất | Bằng chứng                         |
 | ----------------- | ----------------------------------------------- | ----------------------------- | ------------------------------------ |
-| Baseline pipeline | Hoàn thành một phần: ingestion + cleaning | 2026-08-06 | `data/raw/`, `data/clean/`, 6 tests pass |
-| Corruption flow   | Chưa chạy | Chưa áp dụng | Phase 2 chỉ chạy sau khi baseline hoàn chỉnh |
+| Baseline pipeline | Hoàn thành end-to-end | 2026-08-06 | `data/raw/`, `data/clean/`, `data/eval/`, `data/results/baseline_metrics.json` |
+| Corruption flow   | Hoàn thành end-to-end | 2026-08-06 | `data/results/corruption_log.json`, corrupted/repaired metrics + answers, `data/reports/corruption_report.md` |
+| Agent demo        | Hoàn thành | 2026-08-06 | `data/results/agent_demo_answers.json` (3 câu trả lời agent, model `gemini-3.1-flash-lite`) |
 
 ## 5. Ingestion, cleaning và data contract
 
@@ -160,26 +146,22 @@ python script/run_corruption_flow.py
 | Dedupe theo DOI, ưu tiên summary dài/updated mới | Uniqueness | 0 | 24/24 clean IDs unique |
 | Normalize authors/categories, bỏ phần tử rỗng/trùng | Consistency | Áp dụng toàn bộ 24 records | Unit test và clean artifact |
 
-Giải thích cách nhóm tạo `text_for_embedding`, document ID và `age_days`:
-
-Document ID là DOI sau khi trim/lowercase và được giữ nguyên từ raw qua clean/index metadata. `text_for_embedding` ghép các section `Title`, `Summary`, `Authors`, `Categories`, không thêm URL hoặc `age_days` để tránh noise. `age_days` là số ngày giữa run date UTC và published UTC, clamp tối thiểu bằng 0.
+Document ID là DOI sau khi trim/lowercase và được giữ nguyên từ raw qua clean/index metadata. `text_for_embedding` ghép các section `Title`, `Summary`, `Authors`, `Categories`, không thêm URL hoặc `age_days` để tránh noise. `age_days` là số ngày giữa run date UTC và published UTC, clamp tối thiểu bằng 0 (thực tế 5–175).
 
 ## 6. Evaluation setup
 
 | Thành phần                             | Cấu hình thực tế          |
 | ---------------------------------------- | ----------------------------- |
-| Số câu hỏi                            | Chưa tạo                 |
-| Các `question_type`                    | Dự kiến: summary, authors, date, categories |
-| Ground-truth document ID                 | DOI lowercase từ clean `paper_id`; phải tồn tại trong index |
+| Số câu hỏi                            | 24 (8 summary + 8 authors + 8 date) |
+| Các `question_type`                    | summary, authors, date (categories trống vì Crossref không trả subject) |
+| Ground-truth document ID                 | DOI lowercase từ clean `paper_id`; đều tồn tại trong index |
 | Embedding model                          | `sentence-transformers/all-MiniLM-L6-v2` |
-| Vector store/collection                  | ChromaDB, `papers-baseline` |
+| Vector store/collection                  | ChromaDB, `papers-baseline` / `papers-corrupted` / `papers-repaired` |
 | Retrieval `top_k`                       | 4 |
-| LLM provider/model                       | Gemini / `gemini-2.5-flash`; credential chưa cấu hình |
-| Test set dùng chung cho ba trạng thái | `data/eval/test_set.json`; chưa tạo |
+| LLM provider/model                       | Gemini / `gemini-3.5-flash-lite` (judge); agent demo artifact `gemini-3.1-flash-lite` |
+| Test set dùng chung cho ba trạng thái | `data/eval/test_set.json`; sha256 `cf30e3878427…` ghi trong manifest |
 
-Giải thích vì sao test set được giữ nguyên khi đánh giá baseline, corrupted và repaired:
-
-Test set phải được giữ nguyên để mọi thay đổi metric giữa baseline, corrupted và repaired phản ánh thay đổi dữ liệu/index thay vì thay đổi độ khó hoặc ground truth của câu hỏi.
+Test set được giữ nguyên khi đánh giá baseline, corrupted và repaired để mọi thay đổi metric phản ánh thay đổi dữ liệu/index thay vì thay đổi độ khó hoặc ground truth của câu hỏi. `ground_truth_doc_ids` lấy thẳng từ `paper_id` clean, không tự bịa ID.
 
 ## 7. Kết quả baseline
 
@@ -189,100 +171,108 @@ Test set phải được giữ nguyên để mọi thay đổi metric giữa bas
 | ------------------------ | -------------------------------------- | ------------ | ---------- |
 | Raw response/records     | `data/raw/`                          | Có | Response và 24 parsed records |
 | Cleaned dataset          | `data/clean/`                        | Có | CSV/JSON, 24 records và 24 unique IDs |
-| Embedding manifest/index | `data/embeddings/`                   | Thiếu | Chờ integration owner build index |
-| Evaluation set           | `data/eval/`                         | Thiếu | Chờ evaluation owner |
-| Baseline metrics         | `data/results/baseline_metrics.json` | Thiếu | Chưa chạy baseline end-to-end |
-| Quality/freshness        | `data/quality/`                      | Thiếu | Chờ observability owner |
-| Baseline report          | `data/reports/phase1_report.md`      | Thiếu | Chỉ tạo sau khi metrics/quality có thật |
+| Embedding manifest/index | `data/embeddings/`                   | Có | 3 manifest tương ứng 3 trạng thái; Chroma build được |
+| Evaluation set           | `data/eval/`                         | Có | `test_set.json` 24 samples |
+| Baseline metrics         | `data/results/baseline_metrics.json` | Có | Baseline 1.0/1.0/1.0/5 |
+| Quality/freshness        | `data/quality/`                      | Có | baseline + corrupted + repaired |
+| Baseline report          | `data/reports/phase1_report.md`      | Có | Khớp metrics/quality/freshness |
 
 ### Baseline metrics
 
 | Metric                 |       Giá trị | Diễn giải                             |
 | ---------------------- | --------------: | --------------------------------------- |
-| `retrieval_hit_rate` |     [Giá trị] | [Ý nghĩa trong kết quả của nhóm]  |
-| `mean_token_f1`      |     [Giá trị] | [Diễn giải]                           |
-| `judge_accuracy`     |     [Giá trị] | [Diễn giải]                           |
-| `mean_judge_score`   |     [Giá trị] | [Diễn giải]                           |
-| Ragas, nếu có        | [Giá trị/N/A] | [Diễn giải hoặc lý do không chạy] |
+| `retrieval_hit_rate` |          1.0 | Mọi câu hỏi có `ground_truth_doc_ids` nằm trong top-k retrieval |
+| `mean_token_f1`      |          1.0 | Câu trả lời trích xuất từ metadata khớp hoàn toàn ground truth |
+| `judge_accuracy`     |          1.0 | LLM judge đánh giá đúng 24/24 |
+| `mean_judge_score`   |            5 | Điểm trung bình của judge |
+| Ragas, nếu có        |        N/A | Chưa bật; cần `RUN_RAGAS=1` để chạy |
 
 ## 8. Data quality và freshness
 
-### Quality checks
+### Quality checks (baseline)
 
 | Check        | Quality dimension | Ngưỡng/kỳ vọng | Kết quả baseline      | Bằng chứng |
 | ------------ | ----------------- | ------------------ | ----------------------- | ------------ |
-| [Tên check] | [Dimension]       | [Ngưỡng]         | [Pass/Fail + giá trị] | [Artifact]   |
-| [Tên check] | [Dimension]       | [Ngưỡng]         | [Pass/Fail + giá trị] | [Artifact]   |
+| row_count | volume | > 0 | PASS (24) | `baseline_quality_report.json` |
+| paper_id_null_count | completeness | = 0 | PASS (0) | ditto |
+| paper_id_unique | uniqueness | = true | PASS (0 duplicate) | ditto |
+| title_null_count | completeness | = 0 | PASS (0) | ditto |
+| summary_null_count | completeness | = 0 | PASS (0) | ditto |
+| duplicate_row_count | uniqueness | = 0 | PASS (0) | ditto |
+| short_nonempty_summary_count | validity | = 0 (summary >= 80 ký tự) | PASS (0) | ditto |
+| invalid_age_days_count | validity | = 0 | PASS (0) | ditto |
+| stale_row_count | freshness | = 0 (age_days <= 180) | PASS (0) | ditto |
+
+Baseline pass 10/10 checks. Với corrupted dataset: 5/10; năm check fail là `paper_id_unique`, `summary_null_count` (3), `duplicate_paper_id_count` (2), `duplicate_row_count` (2) và `stale_row_count` (3). Title truncate và summary noise thuộc corruption scenario nhưng chưa có quality rule riêng. Repaired: 10/10.
 
 ### Freshness
 
 | Thuộc tính               | Giá trị                           |
 | -------------------------- | ----------------------------------- |
-| Freshness được đo tại | [Dataset/index/artifact]            |
-| Timestamp mới nhất       | [Giá trị]                         |
-| Ngưỡng freshness         | [Giá trị]                         |
-| Trạng thái baseline      | [Fresh/Stale/Unknown]               |
-| Lý do                     | [Giải thích dựa trên số liệu] |
+| Freshness được đo tại | `published` + `age_days` trong clean dataset |
+| Timestamp mới nhất       | 2026-08-01 (baseline) |
+| Ngưỡng freshness         | 180 ngày |
+| Trạng thái baseline      | FRESH (0 stale / 24 rows) |
+| Lý do                     | `age_days` 5–175, không có dòng vượt ngưỡng; corrupted có 3 dòng stale (lùi 730 ngày) |
 
 ## 9. Corruption scenarios và repair
 
 | Corruption         | Cách tạo | Record bị tác động | Quality signal kỳ vọng | Tác động thực tế | Cách repair   |
 | ------------------ | ---------- | ---------------------: | ------------------------ | --------------------- | -------------- |
-| [Loại corruption] | [Mô tả]  |          [Số lượng] | [Kỳ vọng]              | [Artifact/metric]     | [Cách repair] |
-| [Loại corruption] | [Mô tả]  |          [Số lượng] | [Kỳ vọng]              | [Artifact/metric]     | [Cách repair] |
+| Drop latest records | Xóa 3 paper published mới nhất | 3 | Giảm row count; retrieval miss các câu hỏi trỏ tới ID bị xóa | Góp phần làm `retrieval_hit_rate` 1.0 → 0.625 | Chạy lại cleaning từ raw snapshot |
+| Blank summary | Gán summary = "" | 3 | Summary missing; answer rỗng cho câu summary | Góp phần làm `mean_token_f1` 1.0 → 0.5104 | ditto |
+| Inject summary noise | Thêm token `CORRUPTED_NOISE` | 3 | Text nhiễu làm retrieval/answer lệch | Góp phần làm judge_accuracy 1.0 → 0.5 | ditto |
+| Truncate title | Cắt title còn 18 ký tự | 3 | Exact lookup theo title fail | Góp phần hạ hit rate | ditto |
+| Age published date | Lùi published 730 ngày | 3 | Stale row trong freshness | 3 dòng stale (corrupted freshness) | ditto |
+| Duplicate rows | Duplicate 2 record | 2 | Duplicate paper_id | duplicate_row_count fail | ditto |
 
 Corruption log:
 
 - Đường dẫn: `data/results/corruption_log.json`
-- Trạng thái: [Có/Thiếu]
-- Nhận xét: [Log có đủ loại corruption, record bị tác động và tham số hay không?]
+- Trạng thái: Có
+- Nhận xét: Log ghi đủ 6 loại corruption, `paper_id` bị tác động, tham số (max_chars, days_added, marker) và baseline/corrupted row count (24 → 23).
 
-Giải thích cách repair đảm bảo dữ liệu được phục hồi từ nguồn đáng tin cậy thay vì chỉ che kết quả lỗi:
-
-[Giải thích tại đây.]
+Repair không copy/sửa tay dữ liệu: `corruption_flow.py` nạp lại raw snapshot (`load_raw_records`), chạy lại `build_clean_dataframe` để dựng `papers_clean_repaired.*`, sau đó rebuild index và re-evaluate trên cùng test set. Repair phục hồi đủ 24 rows, schema và quality signals trở về baseline.
 
 ## 10. So sánh baseline, corrupted và repaired
 
 | Metric/signal            | Baseline | Corrupted | Repaired | Thay đổi do corruption | Mức phục hồi | Nhận xét   |
 | ------------------------ | -------: | --------: | -------: | -----------------------: | --------------: | ------------ |
-| `retrieval_hit_rate`   |      [ ] |       [ ] |      [ ] |                      [ ] |             [ ] | [Nhận xét] |
-| `mean_token_f1`        |      [ ] |       [ ] |      [ ] |                      [ ] |             [ ] | [Nhận xét] |
-| `judge_accuracy`       |      [ ] |       [ ] |      [ ] |                      [ ] |             [ ] | [Nhận xét] |
-| `mean_judge_score`     |      [ ] |       [ ] |      [ ] |                      [ ] |             [ ] | [Nhận xét] |
-| Quality checks pass/fail |      [ ] |       [ ] |      [ ] |                      [ ] |             [ ] | [Nhận xét] |
-| Freshness status         |      [ ] |       [ ] |      [ ] |                      [ ] |             [ ] | [Nhận xét] |
+| `retrieval_hit_rate`   |     1.0 |   0.6250 |     1.0 |              -0.3750 |          0.3750 | 9/24 câu không lấy đúng ground-truth document trong top-k |
+| `mean_token_f1`        |     1.0 |   0.5104 |     1.0 |              -0.4896 |          0.4896 | Drop/blank/noise/truncate làm answer lệch ground truth |
+| `judge_accuracy`       |     1.0 |   0.5000 |     1.0 |              -0.5000 |          0.5000 | Judge xác nhận đúng 12/24 câu corrupted |
+| `mean_judge_score`     |       5 |   3.0833 |       5 |              -1.9167 |          1.9167 | Điểm judge giảm tương ứng chất lượng answer |
+| Quality checks pass/fail |  10/10 |   5/10 |   10/10 |              -5/10 |          +5/10 | Missing/duplicate/stale fail |
+| Freshness status         |  FRESH |   stale |   FRESH |            FRESH→stale |  stale→FRESH | 3 dòng stale do lùi ngày |
 
-Nêu ít nhất hai kết luận có quan hệ nhân quả được hỗ trợ bởi artifacts:
+Kết luận có quan hệ nhân quả được hỗ trợ bởi artifacts:
 
-1. [Corruption/data change] → [quality/freshness signal] → [retrieval/answer metric].
-2. [Repair action] → [quality/freshness recovery] → [agent metric recovery hoặc lý do chưa recovery].
-
-Không kết luận corruption “có tác động” nếu số liệu không cho thấy thay đổi. Nếu kết quả khác kỳ vọng, mô tả giả thuyết và cách nhóm đã kiểm tra.
+1. Sáu corruption scenario làm mất record, thiếu summary, nhiễu/truncate text, cũ hóa ngày và tạo duplicate → quality giảm còn 5/10, 3 stale rows và `retrieval_hit_rate` giảm 1.0 → 0.625 → answer cho các câu hỏi bị ảnh hưởng thiếu hoặc lệch context. Bằng chứng: `corruption_log.json`, `corrupted_quality_report.json`, `corrupted_answers.json`.
+2. Repair bằng cách chạy lại cleaning từ raw snapshot → quality 10/10, freshness FRESH → `retrieval_hit_rate`, `mean_token_f1`, `judge_accuracy` quay về 1.0. Bằng chứng: `repaired_metrics.json`, `repaired_quality_report.json`, `data/reports/corruption_report.md`.
 
 ## 11. Vấn đề tích hợp quan trọng
 
-Mô tả một vấn đề phát sinh khi ghép các module trong pipeline và cách nhóm xử lý:
-
-- **Triệu chứng:** raw response ban đầu chỉ được ghi sau khi parser chạy thành công, không đúng yêu cầu lineage.
-- **Nguyên nhân:** thứ tự transform và persist trong `fetch_source_records` chưa theo raw-first contract.
-- **Cách xử lý:** ghi `crossref_response.json` ngay sau khi nhận JSON, rồi mới parse và ghi `crossref_records.json`.
-- **Cách xác minh:** fetch tạo đủ hai raw artifacts; `python -m pytest tests -q` trả về `6 passed`.
+- **Triệu chứng:** manifest embedding do một máy tạo ghi `persist_path` tuyệt đối (`C:\Users\anh21\...\data\chroma`), khi clone/máy khác gọi `LocalEmbeddingIndex.load()` sẽ trỏ tới đường dẫn không tồn tại.
+- **Nguyên nhân:** `build()` ghi `str(persist_path)` tuyệt đối của máy chạy pipeline vào manifest.
+- **Cách xử lý:** thêm `_portable_path`/`_resolve_path` trong `src/retrieval/index.py` — manifest lưu path tương đối theo project root, `load()` resolve ngược lại; đồng thời bổ sung run metadata (test_set hash, top_k, LLM provider/model, timestamp, document count) để manifest audit được.
+- **Cách xác minh:** rebuild 3 manifest, `test_manifest_paths_are_portable` và `test_build_writes_auditable_run_metadata` pass; `load()` + `search()` + `lookup()` chạy được trên máy khác.
 
 ## 12. Giới hạn và hướng cải thiện
 
 | Giới hạn hiện tại | Ảnh hưởng   | Hướng cải thiện có thể kiểm chứng |
 | --------------------- | -------------- | ----------------------------------------- |
-| Baseline mới hoàn thành ingestion/cleaning | Chưa có retrieval/answer metrics hoặc report | Hoàn thiện test set, quality/reporting và `phase1.py`, sau đó chạy entrypoint end-to-end |
-| `.venv` chưa có dependencies và LLM credential đang trống | Chưa tái hiện được pipeline LLM trong virtual environment chuẩn | Chạy `uv sync --extra dev` và cấu hình credential cục bộ, không commit `.env` |
+| Agent demo dùng LLM (`gemini-3.1-flash-lite`) nên kết quả không deterministic giữa các lần chạy | `agent_demo_answers.json` phản ánh output tại thời điểm chạy | Chạy lại `script/run_agent_demo.py` khi cần output mới; retrieval/lookup đã deterministic |
+| Ragas chưa bật | Chưa có context_precision/recall, faithfulness, answer_relevancy | Bật `RUN_RAGAS=1` và chạy lại evaluate |
+| Crossref không trả `subject` trong snapshot hiện tại | Không có câu hỏi loại categories; ground truth chỉ 3 loại | Dùng query/filter khác hoặc thử lại ở mốc khác để có records có subject |
 
 ## 13. Checklist trước khi nộp
 
-- [ ] Thông tin nhóm và repository chính xác.
-- [ ] Phân công khớp với module, artifact và kết quả thực tế.
-- [ ] Lệnh tái hiện đã được chạy lại trên phiên bản dùng để nộp.
-- [ ] Baseline, corrupted và repaired dùng cùng evaluation set.
-- [ ] Bảng metrics khớp với các file trong `data/results/`.
-- [ ] Quality/freshness conclusions khớp với `data/quality/`.
-- [ ] Các đường dẫn báo cáo và artifact truy cập được.
-- [ ] Mỗi thành viên đã hoàn thành báo cáo vai trò riêng.
-- [ ] Không có `.env`, API key, token hoặc secret trong source, report, log hay ảnh.
+- [x] Thông tin nhóm và repository chính xác (4 thành viên).
+- [x] Phân công khớp với module, artifact và kết quả thực tế.
+- [x] Lệnh tái hiện đã được chạy lại trên phiên bản dùng để nộp.
+- [x] Baseline, corrupted và repaired dùng cùng evaluation set (`data/eval/test_set.json`, sha256 ghi trong manifest).
+- [x] Bảng metrics khớp với các file trong `data/results/`.
+- [x] Quality/freshness conclusions khớp với `data/quality/`.
+- [x] Các đường dẫn báo cáo và artifact truy cập được.
+- [x] Mỗi thành viên đã hoàn thành báo cáo vai trò riêng (`report/<MSSV>_<HoTen>.md`).
+- [x] Không có `.env`, API key, token hoặc secret trong source, report, log hay ảnh.

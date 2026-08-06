@@ -56,7 +56,16 @@ def run_agent_question(agent: Any, question: str) -> str:
     if not messages:
         return ""
     final_message = messages[-1]
-    content = getattr(final_message, "content", final_message)
+    return _flatten_content(getattr(final_message, "content", str(final_message)))
+
+
+def _flatten_content(content: Any) -> str:
+    """Convert a provider content payload into a plain text string.
+
+    Providers may return plain strings, dictionaries, or objects containing
+    text blocks; join their text parts so artifacts stay readable and
+    JSON-friendly.
+    """
     if isinstance(content, str):
         return content
     if isinstance(content, list):
@@ -70,5 +79,5 @@ def run_agent_question(agent: Any, question: str) -> str:
                 text = getattr(block, "text", None)
                 if isinstance(text, str):
                     parts.append(text)
-        return "\n".join(parts)
+        return " ".join(part for part in parts if part).strip()
     return str(content)
