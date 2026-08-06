@@ -98,6 +98,7 @@ def build_test_set(df: pd.DataFrame, output_path) -> list[dict[str, Any]]:
     if not samples:
         raise ValueError("No evaluation samples could be generated from the supplied dataframe.")
 
-    ensure_parent(output_path)
-    write_json(output_path, samples)
+    if output_path is not None:
+        ensure_parent(output_path)
+        write_json(output_path, samples)
     return samples

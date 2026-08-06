@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +21,48 @@ class SearchResult:
     score: float
     content: str
     metadata: dict[str, Any]
+
+
+def _portable_path(path: Path, project_dir: Path) -> str:
+    """Return ``path`` relative to the project root when possible.
+
+    Manifests should not bake in the absolute path of the machine that built
+    the collection; a relative path lets ``load`` resolve the same ChromaDB
+    directory on any clone of the project.
+    """
+    try:
+        return str(path.resolve().relative_to(project_dir.resolve()))
+    except ValueError:
+        return str(path.resolve())
+
+
+def _resolve_path(portable: Path, project_dir: Path) -> Path:
+    if portable.is_absolute():
+        return portable
+    return (project_dir / portable).resolve()
+
+
+def _run_metadata(settings: Settings, document_count: int) -> dict[str, Any]:
+    """Capture the run configuration so a manifest is auditable and comparable.
+
+    Mirrors the evidence contract in ``report/quality_freshness_evidence.md``:
+    each run should record the hash of the frozen test set, ``top_k``,
+    embedding model, LLM provider/model, run timestamp and document count.
+    """
+    meta = {
+        "run_at_utc": datetime.now(UTC).isoformat(),
+        "top_k": settings.top_k,
+        "embedding_model": settings.embedding_model,
+        "llm_provider": settings.llm_provider,
+        "llm_model": settings.model_name,
+        "document_count": document_count,
+    }
+    test_set_path = settings.paths.eval_testset
+    if test_set_path is not None and Path(test_set_path).exists():
+        meta["test_set_sha256"] = sha256(Path(test_set_path).read_bytes()).hexdigest()
+    else:
+        meta["test_set_sha256"] = None
+    return meta
 
 
 class LocalEmbeddingIndex:
@@ -111,13 +155,15 @@ class LocalEmbeddingIndex:
         )
 
         manifest_path = embeddings_output_path or settings.paths.embeddings_json
+        project_dir = settings.paths.project_dir
         write_json(
             manifest_path,
             {
                 "backend": "chroma",
                 "embedding_model": settings.embedding_model,
-                "persist_path": str(persist_path),
+                "persist_path": _portable_path(persist_path, project_dir),
                 "collection_name": collection_name,
+                **(_run_metadata(settings, len(documents))),
                 "documents": documents,
             },
         )
@@ -135,7 +181,7 @@ class LocalEmbeddingIndex:
             settings=settings,
             collection_name=payload["collection_name"],
             documents=payload["documents"],
-            persist_path=Path(payload["persist_path"]),
+            persist_path=_resolve_path(Path(payload["persist_path"]), settings.paths.project_dir),
         )
 
     def search(self, query: str, top_k: int | None = None) -> list[SearchResult]:

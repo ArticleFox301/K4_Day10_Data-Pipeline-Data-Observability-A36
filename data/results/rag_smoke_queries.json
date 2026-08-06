@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "semantic_search",
+    "paper_id": "10.32473/flairs.39.1.141782",
+    "title": "An Exploratory Study of Agentic Retrieval Augmented Generation for Mental Health Oriented Language Models",
+    "score": 0.5951
+  },
+  {
+    "mode": "semantic_search",
+    "paper_id": "10.1007/s10278-026-02086-9",
+    "title": "JADE-Plus: A Multimodal Agentic Retrieval-Augmented Generation Large Language Framework for Diagnostic Support in Jawbone Lesions: Development and Technical Validation Study",
+    "score": 0.5578
+  },
+  {
+    "mode": "semantic_search",
+    "paper_id": "10.20944/preprints202602.0996.v1",
+    "title": "Clinical Large Language Models with Multi-Stage Instruction Tuning and Advanced Retrieval-Augmented Generation",
+    "score": 0.4951
+  },
+  {
+    "mode": "exact_lookup_paper_id",
+    "found": true
+  },
+  {
+    "mode": "exact_lookup_title",
+    "found": true
+  },
+  {
+    "mode": "answer_question",
+    "question": "Who authored the paper 'JADE-Plus: A Multimodal Agentic Retrieval-Augmented Gene",
+    "answer": "Soroush Baseri Saadi, Jonas Ver Berne, Rocharles Cavalcante Fontenele, Peter Claes, Reinhilde Jacobs",
+    "retrieved": [
+      "10.1007/s10278-026-02086-9",
+      "10.1093/sleep/zsag091.0346",
+      "10.70121/001c.158711",
+      "10.32473/flairs.39.1.141782"
+    ]
+  },
+  {
+    "mode": "answer_question",
+    "question": "When was the paper 'SafeRAG: A Large-Language-Model-Based Multistage Retrieval-A",
+    "answer": "2026-08-01",
+    "retrieved": [
+      "10.2118/234689-pa",
+      "10.20944/preprints202604.0339.v1",
+      "10.21203/rs.3.rs-9770645/v1",
+      "10.55041/isjem07213"
+    ]
+  }
+]
